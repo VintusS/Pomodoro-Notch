@@ -14,6 +14,7 @@ private let notchHeight: CGFloat = 250
 class NotchWindowController: NSWindowController {
     var vm: NotchViewModel?
     weak var screen: NSScreen?
+    private var cancellables = Set<AnyCancellable>()
     
     init(window: NSWindow, screen: NSScreen) {
         self.screen = screen
@@ -40,6 +41,14 @@ class NotchWindowController: NSWindowController {
         vm.screenRect = screen.frame
         
         window.makeKeyAndOrderFront(nil)
+        
+        // Observe status changes to enable/disable mouse events
+        vm.$status
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] status in
+                self?.handleStatusChange(status)
+            }
+            .store(in: &cancellables)
     }
     
     @available(*, unavailable)
@@ -71,10 +80,24 @@ class NotchWindowController: NSWindowController {
     
     deinit {
         vm?.destroy()
+        cancellables.removeAll()
     }
     
     func toggleExpanded() {
         vm?.toggle()
+    }
+    
+    private func handleStatusChange(_ status: NotchViewModel.Status) {
+        guard let notchWindow = window as? NotchWindow else { return }
+        
+        switch status {
+        case .opened:
+            // Enable mouse events so buttons can be clicked
+            notchWindow.setMouseEventsEnabled(true)
+        case .closed, .hovering:
+            // Disable mouse events so clicks pass through to other apps
+            notchWindow.setMouseEventsEnabled(false)
+        }
     }
 }
 

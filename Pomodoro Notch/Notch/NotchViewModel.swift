@@ -62,16 +62,17 @@ final class NotchViewModel: ObservableObject {
         )
     }
     
-    /// The hover/click detection area - a thin strip BELOW the physical notch
-    /// This prevents intercepting clicks on other apps' menu items
+    /// The hover/click detection area - covers the notch itself plus areas above and below
+    /// This is narrower than full notch width to avoid intercepting menu bar clicks
     var hoverDetectionRect: CGRect {
-        let width = deviceNotchRect.width * 0.7  // Narrower than notch
-        let height: CGFloat = 12  // Small height below notch
+        let width = deviceNotchRect.width * 0.8  // Slightly narrower than physical notch
+        let extraBelow: CGFloat = 10  // Extension below notch
+        let extraAbove: CGFloat = 10  // Extension above/into notch top
         return CGRect(
             x: deviceNotchRect.midX - width / 2,
-            y: deviceNotchRect.minY - height,  // Below the notch (lower Y in screen coords)
+            y: deviceNotchRect.minY - extraBelow,  // Start below the notch
             width: width,
-            height: height
+            height: deviceNotchRect.height + extraBelow + extraAbove  // Full coverage
         )
     }
     
