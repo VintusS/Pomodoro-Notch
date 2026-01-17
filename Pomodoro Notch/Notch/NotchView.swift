@@ -419,6 +419,16 @@ struct NotchView: View {
                     .fill(Color.white.opacity(0.2))
                     .frame(width: 1, height: 30)
                 
+                // Settings button
+                Button(action: { AppDelegate.shared.openSettings() }) {
+                    Image(systemName: "gearshape.fill")
+                        .font(.system(size: 12, weight: .medium))
+                        .foregroundColor(.white.opacity(0.5))
+                        .frame(width: 28, height: 28)
+                        .background(Circle().fill(.white.opacity(0.1)))
+                }
+                .buttonStyle(.plain)
+                
                 // Close button
                 Button(action: { vm.notchClose() }) {
                     Image(systemName: "xmark")

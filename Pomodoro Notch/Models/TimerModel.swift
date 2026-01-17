@@ -7,13 +7,25 @@
 
 import Foundation
 import Combine
+import AppKit
 
 final class TimerModel: ObservableObject {
-    @Published var timeRemaining: TimeInterval = 25 * 60 // 25 minutes default
+    @Published var timeRemaining: TimeInterval
     @Published var isRunning: Bool = false
+    @Published var currentSession: Int = 1
+    @Published var isBreak: Bool = false
     
     private var timer: Timer?
-    private let totalTime: TimeInterval = 25 * 60
+    private var cancellables = Set<AnyCancellable>()
+    private let settings = SettingsModel.shared
+    
+    var totalTime: TimeInterval {
+        if isBreak {
+            let isLongBreak = currentSession > settings.sessionsBeforeLongBreak
+            return isLongBreak ? settings.longBreakDurationSeconds : settings.shortBreakDurationSeconds
+        }
+        return settings.workDurationSeconds
+    }
     
     var progress: Double {
         return timeRemaining / totalTime
@@ -23,6 +35,19 @@ final class TimerModel: ObservableObject {
         let minutes = Int(timeRemaining) / 60
         let seconds = Int(timeRemaining) % 60
         return String(format: "%02d:%02d", minutes, seconds)
+    }
+    
+    init() {
+        timeRemaining = SettingsModel.shared.workDurationSeconds
+        
+        // Subscribe to settings changes to update timer when not running
+        settings.objectWillChange
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self = self, !self.isRunning else { return }
+                self.timeRemaining = self.totalTime
+            }
+            .store(in: &cancellables)
     }
     
     func start() {
@@ -53,10 +78,43 @@ final class TimerModel: ObservableObject {
         timeRemaining = totalTime
     }
     
+    func skip() {
+        timerCompleted()
+    }
+    
     private func timerCompleted() {
         pause()
-        // TODO: Add notification when timer completes
-        reset()
+        
+        // Play sound if enabled
+        if settings.soundEnabled {
+            NSSound.beep()
+        }
+        
+        // Send notification if enabled
+        if settings.notificationsEnabled {
+            sendNotification()
+        }
+        
+        // Switch between work and break
+        if isBreak {
+            isBreak = false
+            currentSession += 1
+            if currentSession > settings.sessionsBeforeLongBreak {
+                currentSession = 1
+            }
+        } else {
+            isBreak = true
+        }
+        
+        timeRemaining = totalTime
+    }
+    
+    private func sendNotification() {
+        let notification = NSUserNotification()
+        notification.title = "Pomodoro Notch"
+        notification.informativeText = isBreak ? "Break time is over! Back to work." : "Great job! Time for a break."
+        notification.soundName = NSUserNotificationDefaultSoundName
+        NSUserNotificationCenter.default.deliver(notification)
     }
     
     deinit {

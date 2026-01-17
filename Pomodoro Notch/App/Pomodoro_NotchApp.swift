@@ -20,10 +20,13 @@ struct Pomodoro_NotchApp: App {
 }
 
 class AppDelegate: NSObject, NSApplicationDelegate {
+    static private(set) var shared: AppDelegate!
+    
     private var statusItem: NSStatusItem?
     private var notchWindowController: NotchWindowController?
     
     func applicationDidFinishLaunching(_ notification: Notification) {
+        AppDelegate.shared = self
         setupStatusItem()
         setupNotchWindow()
     }
@@ -41,6 +44,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         let menu = NSMenu()
         menu.addItem(NSMenuItem(title: "Toggle Timer", action: #selector(toggleTimer), keyEquivalent: "t"))
         menu.addItem(NSMenuItem.separator())
+        menu.addItem(NSMenuItem(title: "Settings...", action: #selector(openSettings), keyEquivalent: ","))
+        menu.addItem(NSMenuItem.separator())
         menu.addItem(NSMenuItem(title: "Quit", action: #selector(quitApp), keyEquivalent: "q"))
         statusItem?.menu = menu
     }
@@ -55,6 +60,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     
     @objc private func toggleTimer() {
         notchWindowController?.toggleExpanded()
+    }
+    
+    @objc func openSettings() {
+        SettingsWindowController.shared.show()
     }
     
     @objc private func quitApp() {

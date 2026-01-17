@@ -29,7 +29,7 @@ final class NotchViewModel: ObservableObject {
     // MARK: - Sizing (Inline horizontal layout)
     
     let spacing: CGFloat = 16
-    let notchOpenedSize: CGSize = .init(width: 500, height: 80)
+    let notchOpenedSize: CGSize = .init(width: 600, height: 100)
     
     // MARK: - Published Properties
     
