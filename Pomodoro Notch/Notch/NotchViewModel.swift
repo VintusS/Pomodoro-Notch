@@ -33,7 +33,7 @@ final class NotchViewModel: ObservableObject {
     
     // MARK: - Published Properties
     
-    @Published private(set) var status: Status = .closed
+    @Published var status: Status = .closed
     @Published var deviceNotchRect: CGRect = .zero
     @Published var screenRect: CGRect = .zero
     
@@ -153,5 +153,21 @@ final class NotchViewModel: ObservableObject {
     func destroy() {
         cancellables.forEach { $0.cancel() }
         cancellables.removeAll()
+    }
+    
+    // MARK: - Preview Helper
+    
+    /// Creates a preview instance with mock data (no event monitors)
+    static func preview(status: Status) -> NotchViewModel {
+        let vm = NotchViewModel(forPreview: true)
+        vm.status = status
+        vm.deviceNotchRect = CGRect(x: 0, y: 0, width: 180, height: 32)
+        vm.screenRect = CGRect(x: 0, y: 0, width: 1512, height: 982)
+        return vm
+    }
+    
+    /// Private initializer for previews that skips event monitor setup
+    private init(forPreview: Bool) {
+        // Don't setup event monitors for previews
     }
 }

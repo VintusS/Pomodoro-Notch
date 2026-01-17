@@ -294,3 +294,26 @@ struct NotchView: View {
         )
     }
 }
+
+// MARK: - Previews
+
+#Preview("Expanded") {
+    let vm = NotchViewModel.preview(status: .opened)
+    return NotchView(vm: vm)
+        .frame(width: 600, height: 150)
+        .background(Color.gray.opacity(0.3))
+}
+
+#Preview("Hovering (Glow)") {
+    let vm = NotchViewModel.preview(status: .hovering)
+    return NotchView(vm: vm)
+        .frame(width: 300, height: 80)
+        .background(Color.gray.opacity(0.3))
+}
+
+#Preview("Closed") {
+    let vm = NotchViewModel.preview(status: .closed)
+    return NotchView(vm: vm)
+        .frame(width: 300, height: 80)
+        .background(Color.gray.opacity(0.3))
+}
