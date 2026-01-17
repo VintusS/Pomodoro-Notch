@@ -1,0 +1,156 @@
+//
+//  NotchViewModel.swift
+//  Pomodoro Notch
+//
+//  Created by Dragomir Mindrescu on 17.01.2026.
+//
+
+import Cocoa
+import Combine
+import SwiftUI
+
+final class NotchViewModel: ObservableObject {
+    // MARK: - Status
+    
+    enum Status: String, Equatable {
+        case closed
+        case opened
+        case hovering  // Mouse is over the notch area (shows glow)
+    }
+    
+    // MARK: - Animation
+    
+    let animation: Animation = .interactiveSpring(
+        duration: 0.5,
+        extraBounce: 0.25,
+        blendDuration: 0.125
+    )
+    
+    // MARK: - Sizing (Inline horizontal layout)
+    
+    let spacing: CGFloat = 16
+    let notchOpenedSize: CGSize = .init(width: 500, height: 80)
+    
+    // MARK: - Published Properties
+    
+    @Published private(set) var status: Status = .closed
+    @Published var deviceNotchRect: CGRect = .zero
+    @Published var screenRect: CGRect = .zero
+    
+    // MARK: - Combine
+    
+    var cancellables = Set<AnyCancellable>()
+    
+    // MARK: - Init
+    
+    init() {
+        setupEventMonitors()
+    }
+    
+    deinit {
+        destroy()
+    }
+    
+    // MARK: - Computed Properties
+    
+    var notchOpenedRect: CGRect {
+        .init(
+            x: screenRect.origin.x + (screenRect.width - notchOpenedSize.width) / 2,
+            y: screenRect.origin.y + screenRect.height - notchOpenedSize.height,
+            width: notchOpenedSize.width,
+            height: notchOpenedSize.height
+        )
+    }
+    
+    /// The hover/click detection area - a thin strip BELOW the physical notch
+    /// This prevents intercepting clicks on other apps' menu items
+    var hoverDetectionRect: CGRect {
+        let width = deviceNotchRect.width * 0.7  // Narrower than notch
+        let height: CGFloat = 12  // Small height below notch
+        return CGRect(
+            x: deviceNotchRect.midX - width / 2,
+            y: deviceNotchRect.minY - height,  // Below the notch (lower Y in screen coords)
+            width: width,
+            height: height
+        )
+    }
+    
+    // MARK: - Event Handling
+    
+    private func setupEventMonitors() {
+        let events = EventMonitors.shared
+        
+        // Handle mouse clicks
+        events.mouseDown
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                let mouseLocation = NSEvent.mouseLocation
+                
+                switch status {
+                case .opened:
+                    // Click outside closes the notch
+                    if !notchOpenedRect.insetBy(dx: -10, dy: -10).contains(mouseLocation) {
+                        notchClose()
+                    }
+                case .closed, .hovering:
+                    // Click inside the hover detection area opens it
+                    if hoverDetectionRect.contains(mouseLocation) {
+                        notchOpen()
+                    }
+                }
+            }
+            .store(in: &cancellables)
+        
+        // Handle mouse movement for hover detection
+        events.mouseLocation
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                guard let self else { return }
+                let mouseLocation = NSEvent.mouseLocation
+                let isOverDetectionArea = hoverDetectionRect.contains(mouseLocation)
+                let isOverOpened = notchOpenedRect.insetBy(dx: -10, dy: -10).contains(mouseLocation)
+                
+                switch status {
+                case .closed:
+                    if isOverDetectionArea {
+                        status = .hovering
+                    }
+                case .hovering:
+                    if !isOverDetectionArea {
+                        status = .closed
+                    }
+                case .opened:
+                    // Close if mouse leaves the expanded area
+                    if !isOverDetectionArea && !isOverOpened {
+                        notchClose()
+                    }
+                }
+            }
+            .store(in: &cancellables)
+    }
+    
+    // MARK: - Methods
+    
+    func notchOpen() {
+        status = .opened
+        NSApp.activate(ignoringOtherApps: true)
+    }
+    
+    func notchClose() {
+        status = .closed
+    }
+    
+    func toggle() {
+        if status == .opened {
+            notchClose()
+        } else {
+            notchOpen()
+        }
+    }
+    
+    func destroy() {
+        cancellables.forEach { $0.cancel() }
+        cancellables.removeAll()
+    }
+}
