@@ -10,7 +10,12 @@ import SwiftUI
 struct NotchView: View {
     @ObservedObject var vm: NotchViewModel
     @StateObject private var timerModel = TimerModel()
-    @State private var glowPhase: CGFloat = 0
+    
+    // Animation states
+    @State private var wavePhase: CGFloat = 0
+    @State private var pulsePhase: CGFloat = 0
+    @State private var shimmerOffset: CGFloat = -1
+    @State private var particlePhase: CGFloat = 0
     
     // MARK: - Computed Sizes
     
@@ -40,7 +45,7 @@ struct NotchView: View {
             // Glow effect (visible during hover)
             if vm.status == .hovering {
                 glowEffect
-                    .transition(.opacity)
+                    .transition(.opacity.combined(with: .scale(scale: 0.8)))
             }
             
             // Notch background shape (only visible when opened)
@@ -56,10 +61,34 @@ struct NotchView: View {
         .preferredColorScheme(.dark)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         .onAppear {
-            // Start glow animation loop
-            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) {
-                glowPhase = 1
+            startAnimations()
+        }
+        .onChange(of: vm.status) { _, newStatus in
+            if newStatus == .hovering {
+                startAnimations()
             }
+        }
+    }
+    
+    private func startAnimations() {
+        // Wave animation - continuous flowing
+        withAnimation(.linear(duration: 2).repeatForever(autoreverses: false)) {
+            wavePhase = 1
+        }
+        
+        // Pulse animation - breathing effect
+        withAnimation(.easeInOut(duration: 1.5).repeatForever(autoreverses: true)) {
+            pulsePhase = 1
+        }
+        
+        // Shimmer animation - traveling highlight
+        withAnimation(.easeInOut(duration: 2).repeatForever(autoreverses: false)) {
+            shimmerOffset = 2
+        }
+        
+        // Particle animation
+        withAnimation(.easeInOut(duration: 3).repeatForever(autoreverses: true)) {
+            particlePhase = 1
         }
     }
     
@@ -120,48 +149,165 @@ struct NotchView: View {
         .compositingGroup()
     }
     
-    // MARK: - Glow Effect (shown on hover)
+    // MARK: - Epic Glow Effect
     
     var glowEffect: some View {
-        VStack(spacing: 0) {
-            // Position glow just below the notch
-            Spacer()
-                .frame(height: vm.deviceNotchRect.height - 2)
+        let notchWidth = vm.deviceNotchRect.width
+        let baseOpacity = 0.5 + pulsePhase * 0.5
+        
+        return ZStack {
+            // Layer 1: Base ambient glow
+            ambientGlow(width: notchWidth, opacity: baseOpacity)
             
-            // Primary glow bar
-            Capsule()
-                .fill(
+            // Layer 2: Wavy aurora effect
+            auroraWaves(width: notchWidth, opacity: baseOpacity)
+            
+            // Layer 3: Traveling shimmer
+            shimmerEffect(width: notchWidth)
+            
+            // Layer 4: Floating particles
+            floatingParticles(width: notchWidth)
+            
+            // Layer 5: Core bright line
+            coreLine(width: notchWidth, opacity: baseOpacity)
+        }
+        .frame(height: 50)
+        .offset(y: vm.deviceNotchRect.height - 25)
+        .allowsHitTesting(false)
+    }
+    
+    // Ambient base glow
+    func ambientGlow(width: CGFloat, opacity: Double) -> some View {
+        Ellipse()
+            .fill(
+                RadialGradient(
+                    colors: [
+                        Color(red: 0.2, green: 0.5, blue: 1.0).opacity(opacity * 0.6),
+                        Color(red: 0.3, green: 0.7, blue: 1.0).opacity(opacity * 0.3),
+                        Color.clear
+                    ],
+                    center: .center,
+                    startRadius: 0,
+                    endRadius: width * 0.5
+                )
+            )
+            .frame(width: width * 1.2, height: 40)
+            .blur(radius: 15)
+    }
+    
+    // Aurora wave effect
+    func auroraWaves(width: CGFloat, opacity: Double) -> some View {
+        ZStack {
+            // Wave 1 - slower, wider
+            WaveShape(phase: wavePhase * .pi * 2, amplitude: 3, frequency: 2)
+                .stroke(
                     LinearGradient(
                         colors: [
-                            Color(red: 1.0, green: 0.4, blue: 0.3).opacity(0.7 * (0.4 + glowPhase * 0.6)),
-                            Color(red: 1.0, green: 0.55, blue: 0.4).opacity(0.8 * (0.4 + glowPhase * 0.6)),
-                            Color(red: 1.0, green: 0.4, blue: 0.3).opacity(0.7 * (0.4 + glowPhase * 0.6))
+                            Color(red: 0.2, green: 0.4, blue: 1.0).opacity(opacity * 0.8),
+                            Color(red: 0.3, green: 0.7, blue: 1.0).opacity(opacity * 0.6),
+                            Color(red: 0.4, green: 0.5, blue: 1.0).opacity(opacity * 0.8)
                         ],
                         startPoint: .leading,
                         endPoint: .trailing
-                    )
+                    ),
+                    lineWidth: 3
                 )
-                .frame(width: vm.deviceNotchRect.width * 0.6, height: 3)
+                .frame(width: width * 0.7, height: 20)
                 .blur(radius: 4)
             
-            // Secondary wider glow
-            Capsule()
-                .fill(
+            // Wave 2 - faster, narrower
+            WaveShape(phase: wavePhase * .pi * 3 + .pi, amplitude: 2, frequency: 3)
+                .stroke(
                     LinearGradient(
                         colors: [
-                            Color(red: 1.0, green: 0.5, blue: 0.4).opacity(0.3 * (0.3 + glowPhase * 0.7)),
-                            Color(red: 1.0, green: 0.6, blue: 0.5).opacity(0.4 * (0.3 + glowPhase * 0.7)),
-                            Color(red: 1.0, green: 0.5, blue: 0.4).opacity(0.3 * (0.3 + glowPhase * 0.7))
+                            Color(red: 0.3, green: 0.6, blue: 1.0).opacity(opacity * 0.6),
+                            Color(red: 0.4, green: 0.8, blue: 1.0).opacity(opacity * 0.4),
+                            Color(red: 0.3, green: 0.6, blue: 1.0).opacity(opacity * 0.6)
                         ],
                         startPoint: .leading,
                         endPoint: .trailing
-                    )
+                    ),
+                    lineWidth: 2
                 )
-                .frame(width: vm.deviceNotchRect.width * 0.8, height: 6)
-                .blur(radius: 10)
-                .offset(y: 4)
+                .frame(width: width * 0.5, height: 15)
+                .blur(radius: 3)
+                .offset(y: 2)
         }
-        .allowsHitTesting(false)
+    }
+    
+    // Shimmer traveling effect
+    func shimmerEffect(width: CGFloat) -> some View {
+        Capsule()
+            .fill(
+                LinearGradient(
+                    stops: [
+                        .init(color: .clear, location: 0),
+                        .init(color: .clear, location: max(0, shimmerOffset - 0.3)),
+                        .init(color: .white.opacity(0.8), location: shimmerOffset),
+                        .init(color: .clear, location: min(1, shimmerOffset + 0.3)),
+                        .init(color: .clear, location: 1)
+                    ],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+            )
+            .frame(width: width * 0.6, height: 4)
+            .blur(radius: 2)
+    }
+    
+    // Floating particle dots
+    func floatingParticles(width: CGFloat) -> some View {
+        HStack(spacing: width * 0.08) {
+            ForEach(0..<7, id: \.self) { i in
+                particleDot(index: i)
+            }
+        }
+        .offset(y: 5)
+    }
+    
+    // Single particle dot
+    func particleDot(index: Int) -> some View {
+        let yOffset = sin(particlePhase * .pi * 2 + Double(index) * 0.9) * 5
+        let particleOpacity = 0.4 + sin(particlePhase * .pi + Double(index) * 0.5) * 0.4
+        
+        let gradient = RadialGradient(
+            colors: [
+                Color(red: 0.4, green: 0.7, blue: 1.0).opacity(0.9),
+                Color(red: 0.2, green: 0.5, blue: 1.0).opacity(0.5),
+                Color.clear
+            ],
+            center: .center,
+            startRadius: 0,
+            endRadius: 4
+        )
+        
+        return Circle()
+            .fill(gradient)
+            .frame(width: 6, height: 6)
+            .offset(y: yOffset)
+            .opacity(particleOpacity)
+            .blur(radius: 1)
+    }
+    
+    // Core bright line
+    func coreLine(width: CGFloat, opacity: Double) -> some View {
+        Capsule()
+            .fill(
+                LinearGradient(
+                    colors: [
+                        Color(red: 0.2, green: 0.5, blue: 1.0).opacity(0),
+                        Color(red: 0.3, green: 0.6, blue: 1.0).opacity(opacity),
+                        Color.white.opacity(opacity * 0.9),
+                        Color(red: 0.3, green: 0.6, blue: 1.0).opacity(opacity),
+                        Color(red: 0.2, green: 0.5, blue: 1.0).opacity(0)
+                    ],
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+            )
+            .frame(width: width * 0.5, height: 2)
+            .shadow(color: Color(red: 0.2, green: 0.5, blue: 1.0), radius: 4)
+            .shadow(color: Color(red: 0.3, green: 0.7, blue: 1.0), radius: 8)
     }
     
     // MARK: - Expanded Content (Inline Horizontal Layout)
@@ -180,8 +326,8 @@ struct NotchView: View {
                         .stroke(
                             LinearGradient(
                                 colors: [
-                                    Color(red: 1.0, green: 0.35, blue: 0.35),
-                                    Color(red: 1.0, green: 0.55, blue: 0.35)
+                                    Color(red: 0.25, green: 0.5, blue: 1.0),
+                                    Color(red: 0.4, green: 0.75, blue: 1.0)
                                 ],
                                 startPoint: .topLeading,
                                 endPoint: .bottomTrailing
@@ -211,8 +357,8 @@ struct NotchView: View {
                         .fill(
                             LinearGradient(
                                 colors: [
-                                    Color(red: 1.0, green: 0.35, blue: 0.35),
-                                    Color(red: 1.0, green: 0.55, blue: 0.35)
+                                    Color(red: 0.25, green: 0.5, blue: 1.0),
+                                    Color(red: 0.4, green: 0.75, blue: 1.0)
                                 ],
                                 startPoint: .leading,
                                 endPoint: .trailing
@@ -240,15 +386,15 @@ struct NotchView: View {
                 Button(action: { timerModel.isRunning ? timerModel.pause() : timerModel.start() }) {
                     Image(systemName: timerModel.isRunning ? "pause.fill" : "play.fill")
                         .font(.system(size: 16, weight: .medium))
-                        .foregroundColor(.black)
+                        .foregroundColor(.white)
                         .frame(width: 44, height: 44)
                         .background(
                             Circle()
                                 .fill(
                                     LinearGradient(
                                         colors: [
-                                            Color(red: 1.0, green: 0.35, blue: 0.35),
-                                            Color(red: 1.0, green: 0.5, blue: 0.35)
+                                            Color(red: 0.25, green: 0.5, blue: 1.0),
+                                            Color(red: 0.4, green: 0.75, blue: 1.0)
                                         ],
                                         startPoint: .topLeading,
                                         endPoint: .bottomTrailing
@@ -295,6 +441,35 @@ struct NotchView: View {
     }
 }
 
+// MARK: - Wave Shape
+
+struct WaveShape: Shape {
+    var phase: CGFloat
+    var amplitude: CGFloat
+    var frequency: CGFloat
+    
+    var animatableData: CGFloat {
+        get { phase }
+        set { phase = newValue }
+    }
+    
+    func path(in rect: CGRect) -> Path {
+        var path = Path()
+        let midY = rect.midY
+        
+        path.move(to: CGPoint(x: 0, y: midY))
+        
+        for x in stride(from: 0, through: rect.width, by: 1) {
+            let relativeX = x / rect.width
+            let sine = sin((relativeX * frequency * .pi * 2) + phase)
+            let y = midY + sine * amplitude
+            path.addLine(to: CGPoint(x: x, y: y))
+        }
+        
+        return path
+    }
+}
+
 // MARK: - Previews
 
 #Preview("Expanded") {
@@ -307,8 +482,8 @@ struct NotchView: View {
 #Preview("Hovering (Glow)") {
     let vm = NotchViewModel.preview(status: .hovering)
     return NotchView(vm: vm)
-        .frame(width: 300, height: 80)
-        .background(Color.gray.opacity(0.3))
+        .frame(width: 400, height: 120)
+        .background(Color.black)
 }
 
 #Preview("Closed") {
