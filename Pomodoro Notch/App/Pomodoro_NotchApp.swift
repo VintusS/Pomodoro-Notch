@@ -29,6 +29,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         AppDelegate.shared = self
         setupStatusItem()
         setupNotchWindow()
+        setupBreakManager()
+    }
+    
+    private func setupBreakManager() {
+        BreakManager.shared.setup(with: TimerModel.shared)
     }
     
     private func setupStatusItem() {

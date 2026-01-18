@@ -10,6 +10,8 @@ import Combine
 import AppKit
 
 final class TimerModel: ObservableObject {
+    static let shared = TimerModel()
+    
     @Published var timeRemaining: TimeInterval
     @Published var isRunning: Bool = false
     @Published var currentSession: Int = 1
@@ -37,7 +39,7 @@ final class TimerModel: ObservableObject {
         return String(format: "%02d:%02d", minutes, seconds)
     }
     
-    init() {
+    private init() {
         timeRemaining = SettingsModel.shared.workDurationSeconds
         
         // Subscribe to settings changes to update timer when not running
@@ -95,6 +97,9 @@ final class TimerModel: ObservableObject {
             sendNotification()
         }
         
+        // Determine if we're transitioning to break or work
+        let wasBreak = isBreak
+        
         // Switch between work and break
         if isBreak {
             isBreak = false
@@ -107,6 +112,19 @@ final class TimerModel: ObservableObject {
         }
         
         timeRemaining = totalTime
+        
+        // Auto-start next session if enabled
+        if wasBreak && settings.autoStartWork {
+            // Was break, now work - auto-start work
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.start()
+            }
+        } else if !wasBreak && settings.autoStartBreak {
+            // Was work, now break - auto-start break
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+                self?.start()
+            }
+        }
     }
     
     private func sendNotification() {

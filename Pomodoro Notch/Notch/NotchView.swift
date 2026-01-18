@@ -9,7 +9,7 @@ import SwiftUI
 
 struct NotchView: View {
     @ObservedObject var vm: NotchViewModel
-    @StateObject private var timerModel = TimerModel()
+    @ObservedObject private var timerModel = TimerModel.shared
     
     // Animation states
     @State private var wavePhase: CGFloat = 0

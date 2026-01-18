@@ -14,7 +14,7 @@ class SettingsWindowController: NSWindowController {
     
     private init() {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 400, height: 350),
+            contentRect: NSRect(x: 0, y: 0, width: 400, height: 580),
             styleMask: [.titled, .closable, .miniaturizable],
             backing: .buffered,
             defer: false
@@ -26,7 +26,7 @@ class SettingsWindowController: NSWindowController {
         window.contentView = NSHostingView(rootView: SettingsView())
         
         // Set minimum size
-        window.minSize = NSSize(width: 380, height: 320)
+        window.minSize = NSSize(width: 380, height: 520)
         
         super.init(window: window)
     }

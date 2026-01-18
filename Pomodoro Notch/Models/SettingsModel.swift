@@ -9,6 +9,35 @@ import Foundation
 import SwiftUI
 import Combine
 
+// MARK: - Break Mode Enum
+
+enum BreakMode: Int, CaseIterable, Identifiable {
+    case none = 0
+    case spaceSwitch = 1
+    case overlay = 2
+    case both = 3
+    
+    var id: Int { rawValue }
+    
+    var title: String {
+        switch self {
+        case .none: return "None"
+        case .spaceSwitch: return "Switch Space"
+        case .overlay: return "Break Overlay"
+        case .both: return "Both"
+        }
+    }
+    
+    var description: String {
+        switch self {
+        case .none: return "No automatic action"
+        case .spaceSwitch: return "Switch to a different desktop"
+        case .overlay: return "Show fullscreen break screen"
+        case .both: return "Switch space and show overlay"
+        }
+    }
+}
+
 final class SettingsModel: ObservableObject {
     static let shared = SettingsModel()
     
@@ -42,6 +71,33 @@ final class SettingsModel: ObservableObject {
         didSet { objectWillChange.send() }
     }
     
+    // MARK: - Break Management
+    
+    @AppStorage("autoStartBreak") var autoStartBreak: Bool = false {
+        didSet { objectWillChange.send() }
+    }
+    
+    @AppStorage("autoStartWork") var autoStartWork: Bool = false {
+        didSet { objectWillChange.send() }
+    }
+    
+    @AppStorage("breakModeRaw") private var breakModeRaw: Int = 0 {
+        didSet { objectWillChange.send() }
+    }
+    
+    var breakMode: BreakMode {
+        get { BreakMode(rawValue: breakModeRaw) ?? .none }
+        set { breakModeRaw = newValue.rawValue }
+    }
+    
+    @AppStorage("workSpaceNumber") var workSpaceNumber: Int = 1 {
+        didSet { objectWillChange.send() }
+    }
+    
+    @AppStorage("breakSpaceNumber") var breakSpaceNumber: Int = 2 {
+        didSet { objectWillChange.send() }
+    }
+    
     // MARK: - Computed Properties (in seconds for TimerModel)
     
     var workDurationSeconds: TimeInterval {
@@ -56,6 +112,16 @@ final class SettingsModel: ObservableObject {
         TimeInterval(longBreakDuration * 60)
     }
     
+    // MARK: - Break Mode Helpers
+    
+    var shouldSwitchSpace: Bool {
+        breakMode == .spaceSwitch || breakMode == .both
+    }
+    
+    var shouldShowOverlay: Bool {
+        breakMode == .overlay || breakMode == .both
+    }
+    
     // MARK: - Reset to Defaults
     
     func resetToDefaults() {
@@ -65,6 +131,11 @@ final class SettingsModel: ObservableObject {
         sessionsBeforeLongBreak = 4
         soundEnabled = true
         notificationsEnabled = true
+        autoStartBreak = false
+        autoStartWork = false
+        breakModeRaw = 0
+        workSpaceNumber = 1
+        breakSpaceNumber = 2
     }
     
     private init() {}
