@@ -14,7 +14,7 @@ struct NotchView: View {
     // Animation states
     @State private var wavePhase: CGFloat = 0
     @State private var pulsePhase: CGFloat = 0
-    @State private var shimmerOffset: CGFloat = -1
+    @State private var shimmerOffset: CGFloat = 0
     @State private var particlePhase: CGFloat = 0
     
     // MARK: - Computed Sizes
@@ -83,7 +83,7 @@ struct NotchView: View {
         
         // Shimmer animation - traveling highlight
         withAnimation(.easeInOut(duration: 2).repeatForever(autoreverses: false)) {
-            shimmerOffset = 2
+            shimmerOffset = 1
         }
         
         // Particle animation
@@ -237,14 +237,19 @@ struct NotchView: View {
     
     // Shimmer traveling effect
     func shimmerEffect(width: CGFloat) -> some View {
-        Capsule()
+        // Clamp shimmer position to valid range and ensure ordered stops
+        let clampedOffset = min(max(shimmerOffset, 0), 1)
+        let leadEdge = max(0, clampedOffset - 0.2)
+        let trailEdge = min(1, clampedOffset + 0.2)
+        
+        return Capsule()
             .fill(
                 LinearGradient(
                     stops: [
                         .init(color: .clear, location: 0),
-                        .init(color: .clear, location: max(0, shimmerOffset - 0.3)),
-                        .init(color: .white.opacity(0.8), location: shimmerOffset),
-                        .init(color: .clear, location: min(1, shimmerOffset + 0.3)),
+                        .init(color: .clear, location: leadEdge),
+                        .init(color: .white.opacity(0.8), location: clampedOffset),
+                        .init(color: .clear, location: trailEdge),
                         .init(color: .clear, location: 1)
                     ],
                     startPoint: .leading,
