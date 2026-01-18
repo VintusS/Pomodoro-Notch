@@ -172,7 +172,7 @@ struct SettingsView: View {
                 .foregroundColor(.secondary)
             }
             
-            // MARK: - Reset Section
+            // MARK: - Reset & Quit Section
             Section {
                 Button(action: {
                     settings.resetToDefaults()
@@ -180,6 +180,18 @@ struct SettingsView: View {
                     HStack {
                         Spacer()
                         Text("Reset to Defaults")
+                            .foregroundColor(.orange)
+                        Spacer()
+                    }
+                }
+                .buttonStyle(.plain)
+                
+                Button(action: {
+                    NSApplication.shared.terminate(nil)
+                }) {
+                    HStack {
+                        Spacer()
+                        Text("Quit Pomodoro Notch")
                             .foregroundColor(.red)
                         Spacer()
                     }
