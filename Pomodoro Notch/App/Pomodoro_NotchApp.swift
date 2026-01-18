@@ -26,6 +26,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var notchWindowController: NotchWindowController?
     
     func applicationDidFinishLaunching(_ notification: Notification) {
+        // Hide from Dock - make it a menu bar only app
+        NSApp.setActivationPolicy(.accessory)
+        
         AppDelegate.shared = self
         setupStatusItem()
         setupNotchWindow()
